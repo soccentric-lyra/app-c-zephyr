@@ -70,7 +70,7 @@ PORT     ?=
 # Windows has the interpreter as python.
 PYTHON   ?= $(if $(filter Windows_NT,$(OS)),python,python3)
 
-.DEFAULT_GOAL := help
+.DEFAULT_GOAL := all
 
 # Build the Docker development image before any containerized app build.
 .PHONY: docker-image
