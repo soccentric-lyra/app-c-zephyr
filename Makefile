@@ -72,12 +72,17 @@ PYTHON   ?= $(if $(filter Windows_NT,$(OS)),python,python3)
 
 .DEFAULT_GOAL := help
 
+# Build the Docker development image before any containerized app build.
+.PHONY: docker-image
+docker-image: ## Build the Docker image used for firmware builds
+	@$(DEV) build
+
 .PHONY: all build clean rebuild lint lint-strict test menuconfig flash \
         erase-all reset debug gdbserver serial probe size image help
 
 all: build
 
-build:
+build: docker-image
 	$(BUILD_CMD)
 
 clean:
