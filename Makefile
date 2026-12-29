@@ -74,8 +74,8 @@ PYTHON   ?= $(if $(filter Windows_NT,$(OS)),python,python3)
 
 # Build the Docker development image before any containerized app build.
 .PHONY: docker-image
-docker-image: ## Build the Docker image used for firmware builds
-	@$(DEV) build
+docker-image: docker-install ## Build the Docker image only if missing
+	@$(DEV) ensure-image
 
 .PHONY: all build clean rebuild lint lint-strict test menuconfig flash \
         erase-all reset debug gdbserver serial probe size image help
@@ -155,7 +155,7 @@ help:
 # the current user must be in the docker group. Everything else (buildx,
 # emulation, toolchains) is fetched through Docker into $$HOME.
 .PHONY: setup docker-install
-setup: docker-install ## Prepare host: Docker access, buildx, emulation (no sudo)
+setup: docker-install ## Prepare host: Docker (installed if missing), buildx, emulation
 	@docker buildx version >/dev/null 2>&1 || { \
 		echo "Installing docker buildx plugin into $$HOME/.docker/cli-plugins..."; \
 		mkdir -p "$$HOME/.docker/cli-plugins" && \
@@ -164,6 +164,5 @@ setup: docker-install ## Prepare host: Docker access, buildx, emulation (no sudo
 		docker rm "$$c" >/dev/null; }
 	@echo "Host is ready."
 
-docker-install: ## Verify Docker is installed and usable without sudo
-	@command -v docker >/dev/null 2>&1 || { echo "ERROR: Docker is not installed. Ask an admin to install it and add $$(id -un) to the docker group."; exit 1; }
-	@docker info >/dev/null 2>&1 || { echo "ERROR: cannot reach the Docker daemon as $$(id -un). Add this user to the docker group."; exit 1; }
+docker-install: ## Install Docker if missing, add the user to docker group, verify access
+	@bash scripts/docker-install.sh
