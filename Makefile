@@ -104,8 +104,11 @@ lint-strict: build
 		-DUSER_CACHE_DIR=/work/build/.zephyr-cache -DAPP_LINT_STRICT=ON
 	$(DEV) run cmake --build /work/build --target clang-tidy
 
-test:
+test: contract
 	scripts/test-ztest.sh
+
+contract:
+	python3 ci/boot_contract.py
 
 menuconfig: build
 	$(DEV) run cmake --build /work/build --target menuconfig
@@ -171,3 +174,13 @@ docker-install: ## Install Docker if missing, add the user to docker group, veri
 .PHONY: ci
 ci: ## Run the Basecamp pipeline stages locally (setup, build, test, lint)
 	@./bootstrap.sh
+
+# Release targets (moved here from the old .gitlab-ci.yml so .basecamp.yml is the single CI definition).
+.PHONY: package release
+package: build
+	@mkdir -p dist
+	ci/package.py --name app-c-zephyr --version "$$(ci/version.sh)" build/zephyr-app.elf build/zephyr-app.bin build/zephyr-app.hex build/zephyr-app.map build/zephyr-app.img README.md LICENSE
+
+release: package
+	@[ -n "$$GITHUB_RELEASE_TOKEN" ] || { echo "release: GITHUB_RELEASE_TOKEN is not set"; exit 1; }
+	GITHUB_TOKEN="$$GITHUB_RELEASE_TOKEN" python3 ci/github_release.py --tag "$$(git describe --tags --abbrev=0 2>/dev/null || echo v$$(ci/version.sh))" --version "$$(ci/version.sh)" dist/*
